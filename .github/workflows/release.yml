@@ -1,0 +1,84 @@
+# Builds the signed APK and publishes it as a GitHub release. Runs on every push to main, but
+# only releases when versionName in app/build.gradle.kts has no release yet. Can also be run by
+# hand from the Actions tab ("Run workflow").
+name: Release APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Read version and check for an existing release
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HAS_KEY: ${{ secrets.RELEASE_KEYSTORE_BASE64 != '' && secrets.RELEASE_KEYSTORE_PASSWORD != '' }}
+        run: |
+          VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "::warning::Add the RELEASE_KEYSTORE_BASE64 and RELEASE_KEYSTORE_PASSWORD secrets (Settings > Secrets and variables > Actions) to publish releases."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          elif gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "Release v$VERSION already exists; nothing to do."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Java
+        if: steps.version.outputs.skip == 'false'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        if: steps.version.outputs.skip == 'false'
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install Android SDK packages
+        if: steps.version.outputs.skip == 'false'
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36.1" > /dev/null
+
+      # The APK must be signed with the same key as the copy on your devices, or it won't
+      # install as an update. The key and its password live in repository secrets.
+      - name: Restore signing key
+        if: steps.version.outputs.skip == 'false'
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: echo "$RELEASE_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/upload-key.jks"
+
+      - name: Run unit tests and build APK
+        if: steps.version.outputs.skip == 'false'
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/upload-key.jks
+          STORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon testDebugUnitTest assembleRelease
+
+      - name: Name the APK after the version
+        if: steps.version.outputs.skip == 'false'
+        run: cp app/build/outputs/apk/release/app-release.apk "Parlour-Casino-${{ steps.version.outputs.tag }}.apk"
+
+      - name: Publish release
+        if: steps.version.outputs.skip == 'false'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: Parlour - Casino ${{ steps.version.outputs.tag }}
+          files: Parlour-Casino-${{ steps.version.outputs.tag }}.apk
+          generate_release_notes: true
