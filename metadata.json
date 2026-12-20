@@ -1,0 +1,8 @@
+{
+  "name": "Parlour - Casino",
+  "description": "A vintage Hoyle-inspired classic parlour casino collection featuring Blackjack, Texas Hold'em, Video Poker, European Roulette, Baccarat, and Classic Slots with witty illustrated hosts and procedural card audio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
