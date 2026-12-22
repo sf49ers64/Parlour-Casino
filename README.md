@@ -41,7 +41,7 @@ Switch hosts in one tap from the main page, which also shows your win/loss recor
 - **A bankroll that carries over.** You start with 2,500 chips, and your balance is saved between games. Tap the chip counter for a free 1,000-chip rebuy.
 - **Records kept.** Wins, losses and pushes for each game this session, plus a lifetime record against each host.
 - **Table talk.** Your host comments on the action. Turn banter off if you'd rather play in peace.
-- **Make it yours.** Four table finishes (Emerald Baize, Crimson Velvet, Admiralty Navy, Walnut Study), light or Evening Parlour dark mode, a four-colour poker deck, haptics, and two music tracks (Evening Waltz, Fireside Ragtime) with separate music and sound-effect controls.
+- **Make it yours.** Four table finishes (Emerald Baize, Crimson Velvet, Admiralty Navy, Walnut Study), a four-colour poker deck, haptics, and two music tracks (Evening Waltz, Fireside Ragtime) with separate music and sound-effect controls.
 - **No ads, no account, no internet needed.**
 
 ## Installing

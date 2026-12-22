@@ -196,6 +196,12 @@ fun VideoPokerTableView(
                         modifier = Modifier
                             .weight(1f)
                             .testTag("vp_coin_$coins"),
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = selected,
+                            selectedBorderColor = BrassGold,
+                            selectedBorderWidth = 1.dp
+                        ),
                         label = {
                             Text(
                                 text = "${coins}×",
@@ -229,7 +235,7 @@ fun VideoPokerTableView(
                     .fillMaxWidth()
                     .heightIn(min = 52.dp)
                     .testTag("vp_draw_button"),
-                colors = ButtonDefaults.buttonColors(containerColor = EmeraldBaize, contentColor = WarmIvory),
+                colors = ButtonDefaults.buttonColors(containerColor = BrassGold, contentColor = ParlorEspresso),
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Icon(Icons.Rounded.AutoAwesome, contentDescription = null)

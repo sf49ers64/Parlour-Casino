@@ -1,7 +1,6 @@
 <resources>
     <string name="app_name">Parlour - Casino</string>
     <string name="launcher_name">Casino</string>
-    <string name="parlor_subtitle">Classic Tabletop Casino Games</string>
     <string name="tab_parlor">Casino</string>
     <string name="tab_rivals">Hosts</string>
     <string name="tab_rules">Rulebook</string>

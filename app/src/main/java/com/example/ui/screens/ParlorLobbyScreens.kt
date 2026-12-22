@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.audio.ParlorMusicTrack
 import com.example.model.*
+import com.example.ui.components.ChipBankrollPill
 import com.example.ui.components.GameCabinetCard
 import com.example.ui.components.ParlorHeroBanner
 import com.example.ui.theme.*
@@ -64,12 +65,7 @@ fun ParlorCabinetScreen(
             modifier = Modifier.fillMaxSize()
         ) {
             item(span = { GridItemSpan(columns) }) {
-                ParlorHeroBanner(
-                    selectedRival = uiState.settings.selectedRivalId,
-                    bankrollChips = uiState.settings.bankrollChips,
-                    totalTally = uiState.totalTally,
-                    onTopUpChips = onTopUpChips
-                )
+                ParlorHeroBanner()
             }
 
             item(span = { GridItemSpan(columns) }) {
@@ -91,7 +87,13 @@ fun ParlorCabinetScreen(
                     Text(
                         text = stringResource(R.string.choose_game_heading),
                         style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onBackground
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    ChipBankrollPill(
+                        bankrollChips = uiState.settings.bankrollChips,
+                        onRequestRebuy = onTopUpChips
                     )
                 }
             }
@@ -382,8 +384,12 @@ fun RivalsGalleryScreen(
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        FilledTonalButton(
+                        Button(
                             onClick = { onChallengeRival(rival, rival.signatureGame) },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = BrassGold,
+                                contentColor = ParlorEspresso
+                            ),
                             modifier = Modifier
                                 .heightIn(min = 44.dp)
                                 .testTag("challenge_rival_${rival.id}")
@@ -473,7 +479,7 @@ fun RulebookLibraryScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = "Hoyle's Casino Rulebook",
+                    text = "Parlour Casino Rulebook",
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onBackground
                 )
@@ -488,10 +494,17 @@ fun RulebookLibraryScreen(
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(CasinoGameType.entries, key = { it.id }) { game ->
+                    val selected = game == selectedGame
                     FilterChip(
-                        selected = game == selectedGame,
+                        selected = selected,
                         onClick = { onSelectGame(game) },
                         modifier = Modifier.testTag("rulebook_tab_${game.id}"),
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = selected,
+                            selectedBorderColor = BrassGold,
+                            selectedBorderWidth = 1.dp
+                        ),
                         label = { Text(game.title) }
                     )
                 }
@@ -580,7 +593,8 @@ fun RulebookContentCard(
 
             Surface(
                 color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
-                shape = RoundedCornerShape(14.dp)
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, BrassGold.copy(alpha = 0.35f))
             ) {
                 Row(
                     modifier = Modifier.padding(12.dp),
@@ -629,7 +643,6 @@ fun RulebookContentCard(
 @Composable
 fun TableSettingsScreen(
     uiState: ParlorUiState,
-    onToggleDarkMode: (Boolean) -> Unit,
     onSelectFinish: (String) -> Unit,
     onToggleHaptics: (Boolean) -> Unit,
     onToggleSfx: (Boolean) -> Unit,
@@ -780,12 +793,19 @@ fun TableSettingsScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 ParlorMusicTrack.entries.forEach { track ->
+                                    val selected = settings.musicTrack == track
                                     FilterChip(
-                                        selected = settings.musicTrack == track,
+                                        selected = selected,
                                         onClick = { onSelectMusicTrack(track) },
                                         modifier = Modifier
                                             .weight(1f)
                                             .testTag("music_track_${track.id}"),
+                                        border = FilterChipDefaults.filterChipBorder(
+                                            enabled = true,
+                                            selected = selected,
+                                            selectedBorderColor = BrassGold,
+                                            selectedBorderWidth = 1.dp
+                                        ),
                                         label = { Text(track.displayName) }
                                     )
                                 }
@@ -804,6 +824,9 @@ fun TableSettingsScreen(
                                     value = settings.musicVolume,
                                     onValueChange = onChangeMusicVolume,
                                     valueRange = 0.1f..0.9f,
+                                    colors = SliderDefaults.colors(
+                                        inactiveTrackColor = EmeraldContainer
+                                    ),
                                     modifier = Modifier
                                         .weight(1f)
                                         .testTag("music_volume_slider")
@@ -828,14 +851,6 @@ fun TableSettingsScreen(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                    SettingsToggleRow(
-                        title = "Evening Parlour Lighting",
-                        subtitle = "Warm dark mahogany & brass lamp atmosphere",
-                        checked = settings.darkParlorMode,
-                        onCheckedChange = onToggleDarkMode,
-                        tag = "toggle_dark_parlor"
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     SettingsToggleRow(
                         title = "Tactile Table Haptics",
                         subtitle = "Subtle tactile pulse on card deals, chip stacks & spins",

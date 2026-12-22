@@ -486,7 +486,7 @@ fun RouletteTableView(
                             RouletteSpotCell(
                                 spot = RouletteBetSpot.Dozen1,
                                 amount = state.bets[RouletteBetSpot.Dozen1] ?: 0,
-                                bgColor = EmeraldBaizeDeep,
+                                bgColor = BrassGoldContainer,
                                 enabled = !state.isSpinning,
                                 onClick = { onPlaceBet(RouletteBetSpot.Dozen1) },
                                 modifier = Modifier.weight(1f),
@@ -495,7 +495,7 @@ fun RouletteTableView(
                             RouletteSpotCell(
                                 spot = RouletteBetSpot.Dozen2,
                                 amount = state.bets[RouletteBetSpot.Dozen2] ?: 0,
-                                bgColor = EmeraldBaizeDeep,
+                                bgColor = BrassGoldContainer,
                                 enabled = !state.isSpinning,
                                 onClick = { onPlaceBet(RouletteBetSpot.Dozen2) },
                                 modifier = Modifier.weight(1f),
@@ -504,7 +504,7 @@ fun RouletteTableView(
                             RouletteSpotCell(
                                 spot = RouletteBetSpot.Dozen3,
                                 amount = state.bets[RouletteBetSpot.Dozen3] ?: 0,
-                                bgColor = EmeraldBaizeDeep,
+                                bgColor = BrassGoldContainer,
                                 enabled = !state.isSpinning,
                                 onClick = { onPlaceBet(RouletteBetSpot.Dozen3) },
                                 modifier = Modifier.weight(1f),
@@ -683,7 +683,7 @@ private fun RouletteFeltTabPill(
         modifier = modifier
             .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(10.dp))
-            .background(if (selected) EmeraldBaize else Color.Transparent)
+            .background(if (selected) BrassGoldDeep else Color.Transparent)
             .border(
                 width = if (selected) 1.2.dp else 0.dp,
                 color = if (selected) BrassGoldBright.copy(alpha = 0.85f) else Color.Transparent,

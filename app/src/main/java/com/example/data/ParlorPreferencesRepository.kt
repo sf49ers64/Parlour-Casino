@@ -22,7 +22,6 @@ import kotlinx.coroutines.flow.map
 private val Context.parlorDataStore: DataStore<Preferences> by preferencesDataStore(name = "parlor_settings")
 
 data class ParlorSettings(
-    val darkParlorMode: Boolean = true,
     val tableFinishId: String = "emerald",
     val selectedRivalId: RivalId = RivalId.DUCHESS,
     val difficulty: Difficulty = Difficulty.CLUB,
@@ -42,7 +41,6 @@ data class ParlorSettings(
 
 class ParlorPreferencesRepository(private val context: Context) {
     private object Keys {
-        val DARK_PARLOR = booleanPreferencesKey("dark_parlor_mode")
         val TABLE_FINISH = stringPreferencesKey("table_finish_id")
         val SELECTED_RIVAL = stringPreferencesKey("selected_rival_id")
         val DIFFICULTY = stringPreferencesKey("difficulty")
@@ -61,7 +59,6 @@ class ParlorPreferencesRepository(private val context: Context) {
     val settingsFlow: Flow<ParlorSettings> = context.parlorDataStore.data.map { prefs ->
         val rival = RivalId.fromId(prefs[Keys.SELECTED_RIVAL] ?: RivalId.DUCHESS.id)
         ParlorSettings(
-            darkParlorMode = prefs[Keys.DARK_PARLOR] ?: true,
             tableFinishId = prefs[Keys.TABLE_FINISH] ?: "emerald",
             selectedRivalId = rival,
             // Stakes and Poker AI are grouped under the chosen host.
@@ -84,10 +81,6 @@ class ParlorPreferencesRepository(private val context: Context) {
                 )
             }
         )
-    }
-
-    suspend fun setDarkParlorMode(enabled: Boolean) {
-        context.parlorDataStore.edit { it[Keys.DARK_PARLOR] = enabled }
     }
 
     suspend fun setTableFinish(finishId: String) {

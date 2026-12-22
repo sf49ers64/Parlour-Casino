@@ -584,6 +584,12 @@ private fun QuickTableSetupSheet(
                 selected = settings.musicEnabled,
                 onClick = { onToggleMusic(!settings.musicEnabled) },
                 modifier = Modifier.weight(1f),
+                border = FilterChipDefaults.filterChipBorder(
+                    enabled = true,
+                    selected = settings.musicEnabled,
+                    selectedBorderColor = BrassGold,
+                    selectedBorderWidth = 1.dp
+                ),
                 label = { Text("Music") },
                 leadingIcon = {
                     Icon(
@@ -597,6 +603,12 @@ private fun QuickTableSetupSheet(
                 selected = settings.sfxEnabled,
                 onClick = { onToggleSfx(!settings.sfxEnabled) },
                 modifier = Modifier.weight(1f),
+                border = FilterChipDefaults.filterChipBorder(
+                    enabled = true,
+                    selected = settings.sfxEnabled,
+                    selectedBorderColor = BrassGold,
+                    selectedBorderWidth = 1.dp
+                ),
                 label = { Text("Cards & Chips") },
                 leadingIcon = {
                     Icon(

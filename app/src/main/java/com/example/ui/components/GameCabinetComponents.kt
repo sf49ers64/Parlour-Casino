@@ -34,7 +34,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.model.CasinoGameType
-import com.example.model.RivalId
 import com.example.model.SessionTally
 import com.example.ui.theme.*
 import kotlin.math.PI
@@ -43,10 +42,6 @@ import kotlin.math.sin
 
 @Composable
 fun ParlorHeroBanner(
-    selectedRival: RivalId,
-    bankrollChips: Int,
-    totalTally: SessionTally,
-    onTopUpChips: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val tableFinish = LocalTableFinish.current
@@ -76,45 +71,24 @@ fun ParlorHeroBanner(
                     .background(
                         Brush.verticalGradient(
                             colors = listOf(
-                                Color(0x66140E0B),
-                                Color(0x33140E0B),
+                                Color(0x4D140E0B),
+                                Color(0x26140E0B),
                                 Color(0xEB150F0C)
                             )
                         )
                     )
             )
 
-            // Bankroll balance stays in the corner (display + free rebuy when low)
-            ChipBankrollPill(
-                bankrollChips = bankrollChips,
-                onRequestRebuy = onTopUpChips,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(14.dp)
-            )
-
-            // Title block anchored to the bottom edge of the banner
-            Column(
+            // Title anchored low along the bottom edge of the banner
+            Text(
+                text = stringResource(R.string.app_name),
+                style = MaterialTheme.typography.headlineMedium,
+                color = WarmIvory,
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
-                    .padding(start = 18.dp, end = 18.dp, bottom = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.app_name),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = WarmIvory
-                )
-                val recordSuffix = if (totalTally.played > 0) " · ${totalTally.wins}W-${totalTally.losses}L" else ""
-                Text(
-                    text = stringResource(R.string.parlor_subtitle) + recordSuffix,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = WarmSand,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+                    .padding(start = 18.dp, end = 18.dp, bottom = 10.dp)
+            )
         }
     }
 }

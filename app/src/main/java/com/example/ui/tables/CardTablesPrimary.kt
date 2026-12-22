@@ -292,9 +292,10 @@ fun BlackjackTableView(
                                 .heightIn(min = 50.dp)
                                 .testTag("blackjack_hit_button"),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = EmeraldBaize,
+                                containerColor = BrassGoldDeep,
                                 contentColor = WarmIvory
                             ),
+                            border = BorderStroke(1.2.dp, BrassGold),
                             shape = RoundedCornerShape(14.dp)
                         ) {
                             Icon(Icons.Rounded.AddCard, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -548,14 +549,14 @@ fun TexasHoldemTableView(
                     }
                     state.playerEval?.let { eval ->
                         Surface(
-                            color = EmeraldContainer.copy(alpha = 0.85f),
+                            color = BrassGoldContainer.copy(alpha = 0.90f),
                             shape = RoundedCornerShape(50),
-                            border = BorderStroke(1.dp, EmeraldBaizeLight.copy(alpha = 0.7f))
+                            border = BorderStroke(1.dp, BrassGold.copy(alpha = 0.75f))
                         ) {
                             Text(
                                 text = eval.description,
                                 style = MaterialTheme.typography.labelMedium,
-                                color = EmeraldBaizeLight,
+                                color = BrassGoldBright,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                             )
                         }
@@ -614,7 +615,8 @@ fun TexasHoldemTableView(
                             .weight(1.25f)
                             .heightIn(min = 48.dp)
                             .testTag("holdem_call_button"),
-                        colors = ButtonDefaults.buttonColors(containerColor = EmeraldBaize, contentColor = WarmIvory),
+                        colors = ButtonDefaults.buttonColors(containerColor = BrassGoldDeep, contentColor = WarmIvory),
+                        border = BorderStroke(1.2.dp, BrassGold),
                         shape = RoundedCornerShape(14.dp)
                     ) {
                         Text(callLabel)

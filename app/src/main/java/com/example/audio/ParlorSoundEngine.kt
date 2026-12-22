@@ -32,7 +32,7 @@ enum class ParlorMusicTrack(val id: String, val displayName: String, val subtitl
     FIRESIDE_PARLOR(
         id = "parlor",
         displayName = "Fireside Ragtime",
-        subtitle = "Breezy vintage Hoyle parlour swing"
+        subtitle = "Breezy vintage Parlour swing"
     );
 
     companion object {
@@ -434,7 +434,7 @@ class ParlorSoundEngine {
     }
 
     /**
-     * Playful, breezy 16-bar vintage Hoyle parlour ragtime/stride groove in C major (~21s loop).
+     * Playful, breezy 16-bar vintage Parlour ragtime/stride groove in C major (~21s loop).
      */
     private fun synthesizeFiresideParlor(): ShortArray {
         val beatSec = 0.34f

@@ -97,7 +97,7 @@ fun ParlorClassicsApp(
     }
 
     ParlorClassicsTheme(
-        darkTheme = uiState.settings.darkParlorMode,
+        darkTheme = true,
         tableFinish = finish
     ) {
         Surface(
@@ -273,7 +273,6 @@ private fun ParlorTabBody(
             )
             ParlorTab.TABLE -> TableSettingsScreen(
                 uiState = uiState,
-                onToggleDarkMode = { viewModel.setDarkParlorMode(it) },
                 onSelectFinish = { viewModel.setTableFinish(it) },
                 onToggleHaptics = { viewModel.setHapticsEnabled(it) },
                 onToggleSfx = { viewModel.setSfxEnabled(it) },
