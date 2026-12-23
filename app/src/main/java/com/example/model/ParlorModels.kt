@@ -10,6 +10,7 @@ enum class CasinoGameType(
     val tagline: String,
     val category: String,
     val tableDescriptor: String,
+    @DrawableRes val thumbnailRes: Int,
     val minBetMultiplier: Int = 1
 ) {
     BLACKJACK(
@@ -19,6 +20,7 @@ enum class CasinoGameType(
         tagline = "Hit, stand, double & split pairs — Blackjack pays 3:2",
         category = "Table Cards",
         tableDescriptor = "6-Deck Shoe · 3:2",
+        thumbnailRes = R.drawable.img_thumb_blackjack,
         minBetMultiplier = 1
     ),
     TEXAS_HOLDEM(
@@ -28,6 +30,7 @@ enum class CasinoGameType(
         tagline = "Outplay your parlour rival across flop, turn & river",
         category = "Poker Table",
         tableDescriptor = "Heads-Up · 7-Card",
+        thumbnailRes = R.drawable.img_thumb_texas_holdem,
         minBetMultiplier = 1
     ),
     VIDEO_POKER(
@@ -37,6 +40,7 @@ enum class CasinoGameType(
         tagline = "Hold your strongest cards and draw for a Royal Flush",
         category = "Draw Poker",
         tableDescriptor = "9/6 Full Pay · 5-Card",
+        thumbnailRes = R.drawable.img_thumb_video_poker,
         minBetMultiplier = 1
     ),
     ROULETTE(
@@ -46,6 +50,7 @@ enum class CasinoGameType(
         tagline = "Switch between 0 & 00 wheels, stack chips & spin",
         category = "Spinning Wheel",
         tableDescriptor = "0 & 00 Wheels · 35:1",
+        thumbnailRes = R.drawable.img_thumb_roulette,
         minBetMultiplier = 1
     ),
     BACCARAT(
@@ -55,6 +60,7 @@ enum class CasinoGameType(
         tagline = "Back Player, Banker or Tie with official third-card rules",
         category = "Grand Salon",
         tableDescriptor = "Natural 8 & 9 · Road",
+        thumbnailRes = R.drawable.img_thumb_baccarat,
         minBetMultiplier = 1
     ),
     SLOTS(
@@ -64,6 +70,7 @@ enum class CasinoGameType(
         tagline = "Spin lucky sevens, diamonds & brass bells for jackpots",
         category = "Parlour Reels",
         tableDescriptor = "3 Reels · Up to 50×",
+        thumbnailRes = R.drawable.img_thumb_slots,
         minBetMultiplier = 1
     )
 }

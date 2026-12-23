@@ -91,3 +91,7 @@ The workflow runs the unit tests, then signs the APK with the key in the `RELEAS
 - **Bottom menu tucks away** while you scroll and comes back when you scroll up.
 - **Tidier main page:** a cleaner banner, more detailed game pictures and evenly lined-up game cards.
 - Renamed to **Parlour** - Casino throughout.
+
+## License
+
+Licensed under the [GNU General Public License v3.0](LICENSE).
