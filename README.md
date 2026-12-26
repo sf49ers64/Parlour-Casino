@@ -1,10 +1,10 @@
 # Parlour - Casino
 
-Six classic casino table games for Android, played for fun with play chips. Take a seat at a green baize table in an old-fashioned parlour, pick your host, and try your hand at Blackjack, Texas Hold'em, Video Poker, Roulette, Baccarat and Classic Slots.
+Six classic casino table games for Android and the web, played for fun with play chips. Take a seat at a green baize table in an old-fashioned parlour, pick your host, and try your hand at Blackjack, Texas Hold'em, Video Poker, Roulette, Baccarat and Classic Slots.
 
-[**⬇ Download the latest APK**](https://github.com/sf49ers64/Parlour-Casino/releases/latest)
+[**▶ Play in your browser**](https://sf49ers64.github.io/Parlour-Casino/) · [**⬇ Download the latest APK**](https://github.com/sf49ers64/Parlour-Casino/releases/latest)
 
-Requires Android 7.0 or later.
+Android app requires Android 7.0 or later.
 
 > **Play chips only.** There is no real money anywhere in Parlour - Casino: no purchases, no payouts, no betting on anything real. If you run low, a free rebuy tops you up.
 
