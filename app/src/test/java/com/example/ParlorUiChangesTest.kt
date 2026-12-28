@@ -4,12 +4,18 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import com.example.engine.HoldemVariant
+import com.example.engine.TexasHoldemEngine
 import com.example.model.CasinoGameType
+import com.example.model.RivalId
+import com.example.model.TableStakes
 import com.example.ui.components.ParlorHeroBanner
 import com.example.ui.screens.ParlorCabinetScreen
 import com.example.ui.screens.RivalsGalleryScreen
 import com.example.ui.screens.RulebookLibraryScreen
 import com.example.ui.screens.TableSettingsScreen
+import com.example.ui.tables.TexasHoldemTableView
 import com.example.ui.theme.ParlorClassicsTheme
 import com.example.viewmodel.ParlorUiState
 import org.junit.Assert.assertTrue
@@ -118,5 +124,42 @@ class ParlorUiChangesTest {
         composeRule.onNodeWithText("Hoyle", substring = true, ignoreCase = true).assertDoesNotExist()
         composeRule.onNodeWithText("Evening Parlour Lighting").assertDoesNotExist()
         composeRule.onNodeWithTag("toggle_dark_parlor").assertDoesNotExist()
+    }
+
+    @Test
+    fun texasHoldemBonusTableDisplaysVariantToggleBonusChipsAndPaytable() {
+        val bonusState = TexasHoldemEngine.initialState(blindUnit = 25, variant = HoldemVariant.BONUS)
+        composeRule.setContent {
+            ParlorClassicsTheme {
+                TexasHoldemTableView(
+                    state = bonusState,
+                    bankroll = 2500,
+                    stakes = TableStakes.PARLOR,
+                    rival = RivalId.CAPTAIN,
+                    fourColorDeck = false,
+                    isRivalThinking = false,
+                    onSelectVariant = {},
+                    onSelectBonusAnte = {},
+                    onSelectBonusSideWager = {},
+                    onDealHand = {},
+                    onCheckOrCall = {},
+                    onBetOrRaise = {},
+                    onFold = {},
+                    onBonusPlayFlop = {},
+                    onBonusFold = {},
+                    onBonusStreetAction = {}
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("holdem_variant_heads_up").assertIsDisplayed()
+        composeRule.onNodeWithTag("holdem_variant_bonus").assertIsDisplayed()
+        composeRule.onNodeWithTag("holdem_bonus_wager_0").assertIsDisplayed()
+        composeRule.onNodeWithTag("holdem_deal_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("holdem_bonus_paytable_card").assertDoesNotExist()
+
+        composeRule.onNodeWithTag("holdem_bonus_paytable_toggle").performClick()
+        composeRule.onNodeWithTag("holdem_bonus_paytable_card").assertIsDisplayed()
+        composeRule.onNodeWithText("1000:1").assertIsDisplayed()
     }
 }

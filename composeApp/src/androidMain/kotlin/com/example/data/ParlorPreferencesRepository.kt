@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.audio.ParlorMusicTrack
+import com.example.engine.HoldemVariant
 import com.example.engine.RouletteVariant
 import com.example.model.MatchOutcome
 import com.example.model.RivalId
@@ -34,6 +35,7 @@ class ParlorPreferencesRepository(private val context: Context) : ParlorSettings
         val FOUR_COLOR_DECK = booleanPreferencesKey("four_color_deck")
         val SHOW_BANTER = booleanPreferencesKey("show_banter")
         val ROULETTE_VARIANT = stringPreferencesKey("roulette_variant")
+        val HOLDEM_VARIANT = stringPreferencesKey("holdem_variant")
     }
 
     override val settingsFlow: Flow<ParlorSettings> = context.parlorDataStore.data.map { prefs ->
@@ -53,6 +55,7 @@ class ParlorPreferencesRepository(private val context: Context) : ParlorSettings
             fourColorDeck = prefs[Keys.FOUR_COLOR_DECK] ?: false,
             showBanter = prefs[Keys.SHOW_BANTER] ?: true,
             rouletteVariant = RouletteVariant.fromId(prefs[Keys.ROULETTE_VARIANT] ?: RouletteVariant.EUROPEAN.id),
+            holdemVariant = HoldemVariant.fromId(prefs[Keys.HOLDEM_VARIANT] ?: HoldemVariant.HEADS_UP.id),
             hostRecords = RivalId.entries.associateWith { host ->
                 SessionTally(
                     wins = prefs[hostKey(host, "wins")] ?: 0,
@@ -109,6 +112,10 @@ class ParlorPreferencesRepository(private val context: Context) : ParlorSettings
 
     override suspend fun setRouletteVariant(variant: RouletteVariant) {
         context.parlorDataStore.edit { it[Keys.ROULETTE_VARIANT] = variant.id }
+    }
+
+    override suspend fun setHoldemVariant(variant: HoldemVariant) {
+        context.parlorDataStore.edit { it[Keys.HOLDEM_VARIANT] = variant.id }
     }
 
     private fun hostKey(host: RivalId, field: String) = intPreferencesKey("host_${host.id}_$field")

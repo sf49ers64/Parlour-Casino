@@ -76,8 +76,12 @@ fun ActiveGameTableScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                         if (activeTable !is ActiveTableState.Roulette) {
+                            val subtitleText = when (activeTable) {
+                                is ActiveTableState.TexasHoldem -> activeTable.data.variant.displayName
+                                else -> activeTable.gameType.subtitle
+                            }
                             Text(
-                                text = "${activeTable.gameType.subtitle} · ${settings.tableStakes.label}",
+                                text = "$subtitleText · ${settings.tableStakes.label}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = BrassGoldBright,
                                 maxLines = 1,
@@ -270,9 +274,22 @@ fun ActiveGameTableScreen(
                     is ActiveTableState.TexasHoldem -> TexasHoldemTableView(
                         state = activeTable.data,
                         bankroll = settings.bankrollChips,
+                        stakes = settings.tableStakes,
                         rival = settings.selectedRivalId,
                         fourColorDeck = settings.fourColorDeck,
                         isRivalThinking = uiState.isRivalThinking,
+                        onSelectVariant = {
+                            triggerTapHaptic()
+                            viewModel.onHoldemSelectVariant(it)
+                        },
+                        onSelectBonusAnte = {
+                            triggerTapHaptic()
+                            viewModel.onHoldemSelectBonusAnte(it)
+                        },
+                        onSelectBonusSideWager = {
+                            triggerTapHaptic()
+                            viewModel.onHoldemSelectBonusSideWager(it)
+                        },
                         onDealHand = {
                             triggerTapHaptic()
                             viewModel.onHoldemDeal()
@@ -288,6 +305,18 @@ fun ActiveGameTableScreen(
                         onFold = {
                             triggerTapHaptic()
                             viewModel.onHoldemFold()
+                        },
+                        onBonusPlayFlop = {
+                            triggerTapHaptic()
+                            viewModel.onHoldemBonusPlayFlop()
+                        },
+                        onBonusFold = {
+                            triggerTapHaptic()
+                            viewModel.onHoldemBonusFold()
+                        },
+                        onBonusStreetAction = { placeBet ->
+                            triggerTapHaptic()
+                            viewModel.onHoldemBonusStreetAction(placeBet)
                         }
                     )
 

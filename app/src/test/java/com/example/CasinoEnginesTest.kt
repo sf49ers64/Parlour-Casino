@@ -209,4 +209,145 @@ class CasinoEnginesTest {
         assertEquals(50, singleCherry.payout)
         assertEquals(MatchOutcome.DRAW, singleCherry.outcome)
     }
+
+    @Test
+    fun texasHoldemBonusEvaluatesAllEightHoleCardBonusTiers() {
+        val aaPlayer = listOf(PlayingCard(Rank.ACE, Suit.SPADES), PlayingCard(Rank.ACE, Suit.HEARTS))
+        val aaDealer = listOf(PlayingCard(Rank.ACE, Suit.CLUBS), PlayingCard(Rank.ACE, Suit.DIAMONDS))
+        val nonAcesDealer = listOf(PlayingCard(Rank.KING, Suit.CLUBS), PlayingCard(Rank.SEVEN, Suit.DIAMONDS))
+
+        assertEquals(HoldemBonusTier.ACES_VS_ACES, TexasHoldemEngine.evaluateHoleCardBonus(aaPlayer, aaDealer))
+        assertEquals(1000, HoldemBonusTier.ACES_VS_ACES.payoutMultiplier)
+        assertEquals(HoldemBonusTier.POCKET_ACES, TexasHoldemEngine.evaluateHoleCardBonus(aaPlayer, nonAcesDealer))
+        assertEquals(30, HoldemBonusTier.POCKET_ACES.payoutMultiplier)
+
+        assertEquals(
+            HoldemBonusTier.ACE_KING_SUITED,
+            TexasHoldemEngine.evaluateHoleCardBonus(
+                listOf(PlayingCard(Rank.ACE, Suit.SPADES), PlayingCard(Rank.KING, Suit.SPADES))
+            )
+        )
+        assertEquals(
+            HoldemBonusTier.ACE_QUEEN_OR_JACK_SUITED,
+            TexasHoldemEngine.evaluateHoleCardBonus(
+                listOf(PlayingCard(Rank.ACE, Suit.HEARTS), PlayingCard(Rank.JACK, Suit.HEARTS))
+            )
+        )
+        assertEquals(
+            HoldemBonusTier.ACE_KING_OFFSUIT,
+            TexasHoldemEngine.evaluateHoleCardBonus(
+                listOf(PlayingCard(Rank.KING, Suit.CLUBS), PlayingCard(Rank.ACE, Suit.DIAMONDS))
+            )
+        )
+        assertEquals(
+            HoldemBonusTier.HIGH_PAIR,
+            TexasHoldemEngine.evaluateHoleCardBonus(
+                listOf(PlayingCard(Rank.QUEEN, Suit.SPADES), PlayingCard(Rank.QUEEN, Suit.CLUBS))
+            )
+        )
+        assertEquals(
+            HoldemBonusTier.ACE_QUEEN_OR_JACK_OFFSUIT,
+            TexasHoldemEngine.evaluateHoleCardBonus(
+                listOf(PlayingCard(Rank.ACE, Suit.CLUBS), PlayingCard(Rank.QUEEN, Suit.DIAMONDS))
+            )
+        )
+        assertEquals(
+            HoldemBonusTier.POCKET_PAIR,
+            TexasHoldemEngine.evaluateHoleCardBonus(
+                listOf(PlayingCard(Rank.TWO, Suit.SPADES), PlayingCard(Rank.TWO, Suit.HEARTS))
+            )
+        )
+        assertNull(
+            TexasHoldemEngine.evaluateHoleCardBonus(
+                listOf(PlayingCard(Rank.SEVEN, Suit.SPADES), PlayingCard(Rank.TWO, Suit.HEARTS))
+            )
+        )
+    }
+
+    @Test
+    fun texasHoldemBonusAntePushesBelowStraightAndPaysOneToOneOnStraightOrBetter() {
+        // Case 1: Player wins with One Pair (Kings) vs Dealer High Card -> Ante pushes, Flop/Turn/River pay 1:1
+        val pairWinDeck = listOf(
+            PlayingCard(Rank.KING, Suit.SPADES), PlayingCard(Rank.NINE, Suit.CLUBS),     // Player
+            PlayingCard(Rank.JACK, Suit.HEARTS), PlayingCard(Rank.EIGHT, Suit.DIAMONDS), // Dealer
+            PlayingCard(Rank.KING, Suit.HEARTS), PlayingCard(Rank.FOUR, Suit.CLUBS), PlayingCard(Rank.TWO, Suit.SPADES), // Flop
+            PlayingCard(Rank.SEVEN, Suit.DIAMONDS), // Turn
+            PlayingCard(Rank.THREE, Suit.HEARTS)    // River
+        )
+        val initial = TexasHoldemEngine.initialState(blindUnit = 25, variant = HoldemVariant.BONUS)
+        val dealt = TexasHoldemEngine.dealBonusHandFromDeck(initial, pairWinDeck, ante = 25, bonus = 0)
+        assertEquals(25, dealt.chipsDeductedFromPlayer)
+        assertEquals(HoldemStreet.PRE_FLOP, dealt.state.street)
+
+        val flop = TexasHoldemEngine.bonusPlayFlop(dealt.state, playerBankroll = 500)
+        assertEquals(50, flop.chipsDeductedFromPlayer) // 2x Ante
+        assertEquals(HoldemStreet.FLOP, flop.state.street)
+
+        val turn = TexasHoldemEngine.bonusStreetAction(flop.state, placeBet = true, playerBankroll = 450)
+        assertEquals(25, turn.chipsDeductedFromPlayer) // 1x Ante
+        assertEquals(HoldemStreet.TURN, turn.state.street)
+
+        val showdown = TexasHoldemEngine.bonusStreetAction(turn.state, placeBet = true, playerBankroll = 425)
+        assertEquals(25, showdown.chipsDeductedFromPlayer) // 1x Ante
+        assertEquals(HoldemStreet.SHOWDOWN, showdown.state.street)
+        assertEquals(MatchOutcome.PLAYER_ONE_WIN, showdown.state.outcome)
+        // Staked: Ante(25) + Flop(50) + Turn(25) + River(25) = 125
+        // Payout: Ante pushes (25) + Flop/Turn/River 1:1 (100 * 2 = 200) -> 225 returned (+100 net)
+        assertEquals(225, showdown.chipsCreditedToPlayer)
+        assertEquals(100, showdown.state.lastNetDelta)
+
+        // Case 2: Player wins with a Straight -> Ante pays 1:1 too!
+        val straightWinDeck = listOf(
+            PlayingCard(Rank.TEN, Suit.SPADES), PlayingCard(Rank.NINE, Suit.CLUBS),       // Player (9-T-J-Q-K straight)
+            PlayingCard(Rank.ACE, Suit.HEARTS), PlayingCard(Rank.TWO, Suit.DIAMONDS),     // Dealer (Ace high)
+            PlayingCard(Rank.JACK, Suit.HEARTS), PlayingCard(Rank.QUEEN, Suit.CLUBS), PlayingCard(Rank.KING, Suit.SPADES), // Flop
+            PlayingCard(Rank.THREE, Suit.DIAMONDS), // Turn
+            PlayingCard(Rank.SEVEN, Suit.HEARTS)    // River
+        )
+        val sDealt = TexasHoldemEngine.dealBonusHandFromDeck(initial, straightWinDeck, ante = 25, bonus = 10)
+        val sFlop = TexasHoldemEngine.bonusPlayFlop(sDealt.state, playerBankroll = 500)
+        val sTurn = TexasHoldemEngine.bonusStreetAction(sFlop.state, placeBet = false, playerBankroll = 450)
+        val sShowdown = TexasHoldemEngine.bonusStreetAction(sTurn.state, placeBet = false, playerBankroll = 450)
+        // Main staked: Ante(25) + Flop(50) = 75 -> all pay 1:1 => 150 returned (Bonus 10 lost on T-9o)
+        assertEquals(150, sShowdown.chipsCreditedToPlayer)
+        assertEquals(150, sShowdown.state.lastMainPayout)
+        assertEquals(0, sShowdown.state.lastBonusPayout)
+        assertEquals(65, sShowdown.state.lastNetDelta) // 150 - (25 + 10 + 50)
+    }
+
+    @Test
+    fun texasHoldemBonusPreFlopFoldStillPaysBonusAndTiePushesAllMainBets() {
+        // Folding Pre-Flop with Pocket Aces vs Dealer Pocket Aces still pays 1000:1 on Bonus!
+        val acesJackpotDeck = listOf(
+            PlayingCard(Rank.ACE, Suit.SPADES), PlayingCard(Rank.ACE, Suit.HEARTS),     // Player A-A
+            PlayingCard(Rank.ACE, Suit.CLUBS), PlayingCard(Rank.ACE, Suit.DIAMONDS),    // Dealer A-A
+            PlayingCard(Rank.TWO, Suit.CLUBS), PlayingCard(Rank.FIVE, Suit.DIAMONDS), PlayingCard(Rank.EIGHT, Suit.SPADES),
+            PlayingCard(Rank.JACK, Suit.HEARTS), PlayingCard(Rank.KING, Suit.CLUBS)
+        )
+        val initial = TexasHoldemEngine.initialState(blindUnit = 25, variant = HoldemVariant.BONUS)
+        val dealt = TexasHoldemEngine.dealBonusHandFromDeck(initial, acesJackpotDeck, ante = 25, bonus = 10)
+        val folded = TexasHoldemEngine.bonusFoldPreFlop(dealt.state)
+        assertEquals(HoldemStreet.SHOWDOWN, folded.state.street)
+        assertEquals(HoldemBonusTier.ACES_VS_ACES, folded.state.bonusHitTier)
+        assertEquals(10_010, folded.chipsCreditedToPlayer) // 10 stake + 10,000 win
+        assertEquals(10_010, folded.state.lastBonusPayout)
+        assertEquals(0, folded.state.lastMainPayout)
+        assertTrue(folded.isBigWin)
+
+        // Board plays -> exact tie pushes all main bets (Ante + Flop + Turn + River)
+        val boardTieDeck = listOf(
+            PlayingCard(Rank.TWO, Suit.SPADES), PlayingCard(Rank.THREE, Suit.CLUBS),    // Player
+            PlayingCard(Rank.TWO, Suit.HEARTS), PlayingCard(Rank.FOUR, Suit.DIAMONDS),  // Dealer
+            PlayingCard(Rank.TEN, Suit.HEARTS), PlayingCard(Rank.JACK, Suit.CLUBS), PlayingCard(Rank.QUEEN, Suit.SPADES),
+            PlayingCard(Rank.KING, Suit.DIAMONDS),
+            PlayingCard(Rank.ACE, Suit.HEARTS) // Royal-rank broadway straight on board!
+        )
+        val tDealt = TexasHoldemEngine.dealBonusHandFromDeck(initial, boardTieDeck, ante = 25, bonus = 0)
+        val tFlop = TexasHoldemEngine.bonusPlayFlop(tDealt.state, playerBankroll = 500)
+        val tTurn = TexasHoldemEngine.bonusStreetAction(tFlop.state, placeBet = true, playerBankroll = 450)
+        val tShowdown = TexasHoldemEngine.bonusStreetAction(tTurn.state, placeBet = true, playerBankroll = 425)
+        assertEquals(MatchOutcome.DRAW, tShowdown.state.outcome)
+        assertEquals(125, tShowdown.chipsCreditedToPlayer)
+        assertEquals(0, tShowdown.state.lastNetDelta)
+    }
 }

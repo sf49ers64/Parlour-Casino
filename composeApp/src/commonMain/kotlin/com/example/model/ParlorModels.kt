@@ -35,10 +35,10 @@ enum class CasinoGameType(
     TEXAS_HOLDEM(
         id = "texas_holdem",
         title = "Texas Hold'em",
-        subtitle = "Heads-Up Poker",
-        tagline = "Outplay your parlour rival across flop, turn & river",
+        subtitle = "Heads-Up & Bonus",
+        tagline = "Play Heads-Up vs your host or casino Texas Hold'em Bonus (up to 1000:1)",
         category = "Poker Table",
-        tableDescriptor = "Heads-Up · 7-Card",
+        tableDescriptor = "Heads-Up & Bonus · 1000:1",
         thumbnailRes = Res.drawable.img_thumb_texas_holdem,
         minBetMultiplier = 1
     ),
@@ -330,13 +330,14 @@ object ParlorRulebooks {
         )
         CasinoGameType.TEXAS_HOLDEM -> GameRulebook(
             game = game,
-            objective = "Win the chip pot by making the strongest 5-card poker hand or forcing your rival to fold.",
+            objective = "Play classic Heads-Up No-Limit Hold'em against a parlour rival, or toggle to Texas Hold'em Bonus to face the house with an optional Hole-Card Bonus side bet.",
             sections = listOf(
-                RuleSection("Four Betting Streets", "Each player receives 2 private hole cards. Bet across Pre-Flop, Flop (3 shared cards), Turn (4th card), and River (5th card) using Check, Call, Raise, All-In, or Fold."),
-                RuleSection("Hand Rankings", "From highest to lowest: Royal Flush, Straight Flush, Four of a Kind, Full House, Flush, Straight, Three of a Kind, Two Pair, One Pair, and High Card."),
-                RuleSection("Rival Styles", "Capt. Redbeard plays loose and bold, Lady Evelyn mixes poised bluffs, and Prof. Barnaby plays disciplined pot-odds poker.")
+                RuleSection("Heads-Up Hold'em", "Each player receives 2 private hole cards and bets across Pre-Flop, Flop (3 shared cards), Turn (4th card), and River (5th card) using Check, Call, Raise, All-In, or Fold."),
+                RuleSection("Texas Hold'em Bonus", "Post an Ante (plus an optional Bonus side bet). After seeing your 2 hole cards, Fold or Bet Flop (2× Ante). On the Flop and Turn, Check or Bet 1× Ante. There is no post-River bet—both hands go straight to Showdown."),
+                RuleSection("Bonus Main-Game Payouts", "Winning Flop, Turn, and River bets pay 1:1. A winning Ante pays 1:1 with a Straight or better and pushes on lower winning hands. Ties push all main wagers."),
+                RuleSection("Hole-Card Bonus Side Bet", "Evaluated on your 2 hole cards (even if you fold Pre-Flop): A-A vs. Dealer A-A (1000:1), A-A (30:1), A-K suited (25:1), A-Q/A-J suited (20:1), A-K offsuit (15:1), K-K/Q-Q/J-J (10:1), A-Q/A-J offsuit (5:1), and 10-10 down to 2-2 (3:1).")
             ),
-            parlorTip = "Pay close attention to the board texture—if three suited cards hit the flop, respect your rival's raises."
+            parlorTip = "In Texas Hold'em Bonus, stay in for the 2× Flop bet with most playable hands—only fold weak unsuited low cards like 7-2 through 8-3."
         )
         CasinoGameType.VIDEO_POKER -> GameRulebook(
             game = game,

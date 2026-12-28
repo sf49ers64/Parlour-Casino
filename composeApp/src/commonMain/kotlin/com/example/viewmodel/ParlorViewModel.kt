@@ -229,7 +229,7 @@ class ParlorViewModel(
         refundUnspunRouletteIfAny()
         val settings = _uiState.value.settings
         val stakes = settings.tableStakes
-        val initial = createInitialTable(game, stakes, settings.rouletteVariant)
+        val initial = createInitialTable(game, stakes, settings.rouletteVariant, settings.holdemVariant)
         val rival = settings.selectedRivalId
 
         val openSfx = when (game) {
@@ -426,9 +426,120 @@ class ParlorViewModel(
 
     // --- TEXAS HOLD'EM INTERACTIONS ---
 
+    fun onHoldemSelectVariant(variant: HoldemVariant) {
+        val ui = _uiState.value
+        val active = ui.activeTable as? ActiveTableState.TexasHoldem ?: return
+        if (active.data.isHandLive || active.data.variant == variant) return
+
+        val switched = TexasHoldemEngine.switchVariant(
+            state = active.data,
+            target = variant,
+            defaultAnte = ui.settings.tableStakes.baseUnit
+        )
+        soundEngine.playSfx(ParlorSfx.CHIP_CLINK)
+        _uiState.update {
+            it.copy(
+                settings = it.settings.copy(holdemVariant = variant),
+                activeTable = ActiveTableState.TexasHoldem(switched)
+            )
+        }
+        viewModelScope.launch {
+            preferencesRepository.setHoldemVariant(variant)
+        }
+    }
+
+    fun onHoldemSelectBonusAnte(ante: Int) {
+        val active = _uiState.value.activeTable as? ActiveTableState.TexasHoldem ?: return
+        if (active.data.isHandLive) return
+        soundEngine.playSfx(ParlorSfx.CHIP_CLINK)
+        _uiState.update {
+            it.copy(activeTable = ActiveTableState.TexasHoldem(TexasHoldemEngine.setBonusAnte(active.data, ante)))
+        }
+    }
+
+    fun onHoldemSelectBonusSideWager(bonus: Int) {
+        val active = _uiState.value.activeTable as? ActiveTableState.TexasHoldem ?: return
+        if (active.data.isHandLive) return
+        soundEngine.playSfx(ParlorSfx.CHIP_CLINK)
+        _uiState.update {
+            it.copy(activeTable = ActiveTableState.TexasHoldem(TexasHoldemEngine.setBonusSideWager(active.data, bonus)))
+        }
+    }
+
+    fun onHoldemBonusDeal() {
+        val ui = _uiState.value
+        val active = ui.activeTable as? ActiveTableState.TexasHoldem ?: return
+        val data = active.data
+        val needed = data.bonusAnteUnit + data.bonusSideWager
+        if (data.isHandLive || ui.settings.bankrollChips < needed) return
+
+        tableJob?.cancel()
+        val res = TexasHoldemEngine.dealBonusHand(data, ui.settings.bankrollChips)
+        if (res.chipsDeductedFromPlayer <= 0) return
+
+        adjustBankroll(-res.chipsDeductedFromPlayer)
+        soundEngine.playSfx(ParlorSfx.CARD_SHUFFLE)
+        playSfxAfterShuffle(ParlorSfx.CARD_DEAL)
+        _uiState.update {
+            it.copy(
+                activeTable = ActiveTableState.TexasHoldem(res.state),
+                isRivalThinking = false,
+                rivalBanter = if (res.state.bonusHitTier != null) {
+                    it.settings.selectedRivalId.playerGoodMoveQuips.random()
+                } else {
+                    it.settings.selectedRivalId.greetings.random()
+                }
+            )
+        }
+    }
+
+    fun onHoldemBonusPlayFlop() {
+        val ui = _uiState.value
+        val active = ui.activeTable as? ActiveTableState.TexasHoldem ?: return
+        if (ui.settings.bankrollChips < active.data.bonusFlopCost) return
+
+        val res = TexasHoldemEngine.bonusPlayFlop(active.data, ui.settings.bankrollChips)
+        if (res.cardsDealtCount <= 0) return
+        adjustBankroll(-res.chipsDeductedFromPlayer)
+        soundEngine.playSfx(ParlorSfx.CHIP_CLINK)
+        soundEngine.playSfx(ParlorSfx.CARD_DEAL)
+        _uiState.update { it.copy(activeTable = ActiveTableState.TexasHoldem(res.state)) }
+    }
+
+    fun onHoldemBonusFold() {
+        val active = _uiState.value.activeTable as? ActiveTableState.TexasHoldem ?: return
+        val res = TexasHoldemEngine.bonusFoldPreFlop(active.data)
+        adjustBankroll(res.chipsCreditedToPlayer)
+        soundEngine.playSfx(ParlorSfx.CARD_SNAP)
+        playOutcomeSfx(res.state.outcome, isJackpot = res.isBigWin)
+        recordRoundAndBanter(CasinoGameType.TEXAS_HOLDEM, res.state.outcome, ActiveTableState.TexasHoldem(res.state))
+    }
+
+    fun onHoldemBonusStreetAction(placeBet: Boolean) {
+        val ui = _uiState.value
+        val active = ui.activeTable as? ActiveTableState.TexasHoldem ?: return
+        val res = TexasHoldemEngine.bonusStreetAction(active.data, placeBet, ui.settings.bankrollChips)
+        if (res.cardsDealtCount <= 0 && res.state.outcome == MatchOutcome.ONGOING) return
+
+        adjustBankroll(-res.chipsDeductedFromPlayer + res.chipsCreditedToPlayer)
+        if (res.chipsDeductedFromPlayer > 0) soundEngine.playSfx(ParlorSfx.CHIP_CLINK)
+        soundEngine.playSfx(ParlorSfx.CARD_DEAL)
+
+        if (res.state.outcome != MatchOutcome.ONGOING) {
+            playOutcomeSfx(res.state.outcome, isJackpot = res.isBigWin)
+            recordRoundAndBanter(CasinoGameType.TEXAS_HOLDEM, res.state.outcome, ActiveTableState.TexasHoldem(res.state))
+        } else {
+            _uiState.update { it.copy(activeTable = ActiveTableState.TexasHoldem(res.state)) }
+        }
+    }
+
     fun onHoldemDeal() {
         val ui = _uiState.value
         val active = ui.activeTable as? ActiveTableState.TexasHoldem ?: return
+        if (active.data.variant == HoldemVariant.BONUS) {
+            onHoldemBonusDeal()
+            return
+        }
         val blind = ui.settings.tableStakes.baseUnit
         if (ui.settings.bankrollChips < blind) return
 
@@ -490,7 +601,7 @@ class ParlorViewModel(
         }
 
         if (res.state.outcome != MatchOutcome.ONGOING) {
-            playOutcomeSfx(res.state.outcome)
+            playOutcomeSfx(res.state.outcome, isJackpot = res.isBigWin)
             recordRoundAndBanter(CasinoGameType.TEXAS_HOLDEM, res.state.outcome, ActiveTableState.TexasHoldem(res.state))
             return
         }
@@ -886,12 +997,13 @@ class ParlorViewModel(
     private fun createInitialTable(
         game: CasinoGameType,
         stakes: TableStakes,
-        rouletteVariant: RouletteVariant = RouletteVariant.EUROPEAN
+        rouletteVariant: RouletteVariant = RouletteVariant.EUROPEAN,
+        holdemVariant: HoldemVariant = HoldemVariant.HEADS_UP
     ): ActiveTableState {
         val defaultBet = stakes.chipValues.getOrElse(1) { stakes.baseUnit }
         return when (game) {
             CasinoGameType.BLACKJACK -> ActiveTableState.Blackjack(BlackjackEngine.initialState(defaultBet))
-            CasinoGameType.TEXAS_HOLDEM -> ActiveTableState.TexasHoldem(TexasHoldemEngine.initialState(stakes.baseUnit))
+            CasinoGameType.TEXAS_HOLDEM -> ActiveTableState.TexasHoldem(TexasHoldemEngine.initialState(stakes.baseUnit, holdemVariant))
             CasinoGameType.VIDEO_POKER -> ActiveTableState.VideoPoker(VideoPokerEngine.initialState(stakes.baseUnit))
             CasinoGameType.ROULETTE -> ActiveTableState.Roulette(RouletteEngine.initialState(defaultBet, rouletteVariant))
             CasinoGameType.BACCARAT -> ActiveTableState.Baccarat(BaccaratEngine.initialState(defaultBet))

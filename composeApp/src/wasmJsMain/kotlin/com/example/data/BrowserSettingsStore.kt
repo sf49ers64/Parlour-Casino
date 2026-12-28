@@ -1,6 +1,7 @@
 package com.example.data
 
 import com.example.audio.ParlorMusicTrack
+import com.example.engine.HoldemVariant
 import com.example.engine.RouletteVariant
 import com.example.model.MatchOutcome
 import com.example.model.RivalId
@@ -24,6 +25,7 @@ class BrowserSettingsStore : ParlorSettingsStore {
         const val FOUR_COLOR_DECK = "parlour_casino_four_color_deck"
         const val SHOW_BANTER = "parlour_casino_show_banter"
         const val ROULETTE_VARIANT = "parlour_casino_roulette_variant"
+        const val HOLDEM_VARIANT = "parlour_casino_holdem_variant"
     }
 
     private val _settings = MutableStateFlow(loadInitial())
@@ -55,6 +57,7 @@ class BrowserSettingsStore : ParlorSettingsStore {
             fourColorDeck = readString(Keys.FOUR_COLOR_DECK)?.toBooleanStrictOrNull() ?: false,
             showBanter = readString(Keys.SHOW_BANTER)?.toBooleanStrictOrNull() ?: true,
             rouletteVariant = RouletteVariant.fromId(readString(Keys.ROULETTE_VARIANT) ?: RouletteVariant.EUROPEAN.id),
+            holdemVariant = HoldemVariant.fromId(readString(Keys.HOLDEM_VARIANT) ?: HoldemVariant.HEADS_UP.id),
             hostRecords = RivalId.entries.associateWith { host ->
                 SessionTally(
                     wins = readString(hostKey(host, "wins"))?.toIntOrNull() ?: 0,
@@ -126,6 +129,11 @@ class BrowserSettingsStore : ParlorSettingsStore {
     override suspend fun setRouletteVariant(variant: RouletteVariant) {
         writeString(Keys.ROULETTE_VARIANT, variant.id)
         _settings.update { it.copy(rouletteVariant = variant) }
+    }
+
+    override suspend fun setHoldemVariant(variant: HoldemVariant) {
+        writeString(Keys.HOLDEM_VARIANT, variant.id)
+        _settings.update { it.copy(holdemVariant = variant) }
     }
 
     override suspend fun recordHostOutcome(host: RivalId, outcome: MatchOutcome) {

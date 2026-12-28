@@ -1,6 +1,7 @@
 package com.example.data
 
 import com.example.audio.ParlorMusicTrack
+import com.example.engine.HoldemVariant
 import com.example.engine.RouletteVariant
 import com.example.model.Difficulty
 import com.example.model.MatchOutcome
@@ -23,6 +24,7 @@ data class ParlorSettings(
     val fourColorDeck: Boolean = false,
     val showBanter: Boolean = true,
     val rouletteVariant: RouletteVariant = RouletteVariant.EUROPEAN,
+    val holdemVariant: HoldemVariant = HoldemVariant.HEADS_UP,
     /** Lifetime win / loss / push record at each host's table (saved across launches). */
     val hostRecords: Map<RivalId, SessionTally> = emptyMap()
 )
@@ -40,5 +42,6 @@ interface ParlorSettingsStore {
     suspend fun setFourColorDeck(enabled: Boolean)
     suspend fun setShowBanter(enabled: Boolean)
     suspend fun setRouletteVariant(variant: RouletteVariant)
+    suspend fun setHoldemVariant(variant: HoldemVariant)
     suspend fun recordHostOutcome(host: RivalId, outcome: MatchOutcome)
 }
