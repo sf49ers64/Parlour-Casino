@@ -1,5 +1,6 @@
 package com.example.audio
 
+import kotlinx.coroutines.flow.StateFlow
 import kotlin.math.*
 import kotlin.random.Random
 
@@ -19,30 +20,150 @@ enum class ParlorSfx {
     PUSH_CADENCE
 }
 
-enum class ParlorMusicTrack(val id: String, val displayName: String, val subtitle: String) {
-    EVENING_WALTZ(
-        id = "waltz",
-        displayName = "Evening Waltz",
-        subtitle = "Warm felt-piano chamber 3/4"
+enum class ParlorMusicScene {
+    MAIN_MENU,
+    GAMEPLAY
+}
+
+enum class ParlorMusicTrack(
+    val id: String,
+    val displayName: String,
+    val subtitle: String,
+    val fileBaseName: String,
+    val isMenuOnly: Boolean = false
+) {
+    GRAND_OVERTURE(
+        id = "overture",
+        displayName = "Grand Parlour Overture",
+        subtitle = "Welcoming chamber theme for the Parlour Hall",
+        fileBaseName = "music_menu_grand_overture",
+        isMenuOnly = true
     ),
-    FIRESIDE_PARLOR(
-        id = "parlor",
-        displayName = "Fireside Ragtime",
-        subtitle = "Breezy vintage Parlour swing"
+    BACH_GOLDBERG_ARIA(
+        id = "bach_goldberg_aria",
+        displayName = "Goldberg Variations: Aria",
+        subtitle = "J. S. Bach — Kimiko Ishizaka, piano",
+        fileBaseName = "music_piano_01_goldberg_aria"
+    ),
+    BACH_GOLDBERG_VAR13(
+        id = "bach_goldberg_var13",
+        displayName = "Goldberg Variations: Variation 13",
+        subtitle = "J. S. Bach — Kimiko Ishizaka, piano",
+        fileBaseName = "music_piano_02_goldberg_var13"
+    ),
+    BACH_PRELUDE_C(
+        id = "bach_prelude_c",
+        displayName = "Prelude in C Major, BWV 846",
+        subtitle = "J. S. Bach — Kimiko Ishizaka, piano",
+        fileBaseName = "music_piano_03_bach_prelude_c"
+    ),
+    BACH_PRELUDE_E_FLAT_MINOR(
+        id = "bach_prelude_eflat_minor",
+        displayName = "Prelude in E-flat Minor, BWV 853",
+        subtitle = "J. S. Bach — Kimiko Ishizaka, piano",
+        fileBaseName = "music_piano_04_bach_prelude_eflat_minor"
+    ),
+    BACH_PRELUDE_B_FLAT_MINOR(
+        id = "bach_prelude_bflat_minor",
+        displayName = "Prelude in B-flat Minor, BWV 867",
+        subtitle = "J. S. Bach — Kimiko Ishizaka, piano",
+        fileBaseName = "music_piano_05_bach_prelude_bflat_minor"
+    ),
+    BACH_PRELUDE_B_MINOR(
+        id = "bach_prelude_b_minor",
+        displayName = "Prelude in B Minor, BWV 869",
+        subtitle = "J. S. Bach — Kimiko Ishizaka, piano",
+        fileBaseName = "music_piano_06_bach_prelude_b_minor"
+    ),
+    BACH_PRELUDE_C_SHARP_MINOR(
+        id = "bach_prelude_csharp_minor",
+        displayName = "Prelude in C-sharp Minor, BWV 849",
+        subtitle = "J. S. Bach — Kimiko Ishizaka, piano",
+        fileBaseName = "music_piano_07_bach_prelude_csharp_minor"
+    ),
+    SCHUBERT_SONATA_D664_ANDANTE(
+        id = "schubert_d664_andante",
+        displayName = "Sonata in A Major, D. 664: Andante",
+        subtitle = "Franz Schubert — solo piano",
+        fileBaseName = "music_piano_08_schubert_d664"
+    ),
+    SCHUBERT_SONATA_D568_ANDANTE(
+        id = "schubert_d568_andante",
+        displayName = "Sonata in E-flat, D. 568: Andante molto",
+        subtitle = "Franz Schubert — solo piano",
+        fileBaseName = "music_piano_09_schubert_d568"
+    ),
+    LISZT_CONSOLATION_3(
+        id = "liszt_consolation_3",
+        displayName = "Consolation No. 3",
+        subtitle = "Franz Liszt — solo piano",
+        fileBaseName = "music_piano_10_liszt_consolation3"
+    ),
+    CHOPIN_NOCTURNE_C_MINOR(
+        id = "chopin_nocturne_c_minor",
+        displayName = "Nocturne in C Minor, B. 108",
+        subtitle = "Frédéric Chopin — solo piano",
+        fileBaseName = "music_piano_11_chopin_nocturne_c_minor"
+    ),
+    CHOPIN_NOCTURNE_G_MAJOR(
+        id = "chopin_nocturne_g_major",
+        displayName = "Nocturne in G Major, Op. 37 No. 2",
+        subtitle = "Frédéric Chopin — Olga Gurevich, piano",
+        fileBaseName = "music_piano_12_chopin_nocturne_g"
     );
 
     companion object {
-        fun fromId(id: String): ParlorMusicTrack = entries.find { it.id == id } ?: EVENING_WALTZ
+        val gameplayTracks: List<ParlorMusicTrack> = entries.filterNot { it.isMenuOnly }
+    }
+}
+
+/**
+ * Equal-power gain curves for smooth musical fades without abrupt volume jumps.
+ */
+object MusicFadeCurves {
+    private const val HALF_PI = (PI / 2.0)
+
+    fun fadeOutGain(progress: Float): Float {
+        val t = progress.coerceIn(0f, 1f).toDouble()
+        return cos(t * HALF_PI).toFloat().coerceIn(0f, 1f)
+    }
+
+    fun fadeInGain(progress: Float): Float {
+        val t = progress.coerceIn(0f, 1f).toDouble()
+        return sin(t * HALF_PI).toFloat().coerceIn(0f, 1f)
+    }
+}
+
+/**
+ * Shuffle-bag queue that plays every gameplay track in random order before repeating
+ * and avoids back-to-back repeats across shuffle cycles.
+ */
+class GameplayShuffleBag(
+    private val tracks: List<ParlorMusicTrack> = ParlorMusicTrack.gameplayTracks,
+    private val shuffler: (List<ParlorMusicTrack>) -> List<ParlorMusicTrack> = { it.shuffled() }
+) {
+    private val queue = ArrayDeque<ParlorMusicTrack>()
+    var lastTrack: ParlorMusicTrack? = null
+        private set
+
+    fun next(): ParlorMusicTrack {
+        require(tracks.isNotEmpty()) { "Gameplay music list must not be empty" }
+        if (queue.isEmpty()) {
+            queue.addAll(shuffler(tracks))
+        }
+        if (queue.size > 1 && queue.first() == lastTrack) {
+            queue.addLast(queue.removeFirst())
+        }
+        val next = queue.removeFirst()
+        lastTrack = next
+        return next
     }
 }
 
 interface ParlorAudioEngine {
-    fun updateSettings(
-        sfxEnabled: Boolean,
-        musicEnabled: Boolean,
-        track: ParlorMusicTrack,
-        volume: Float
-    )
+    val nowPlayingTrack: StateFlow<ParlorMusicTrack>
+    fun updateSettings(sfxEnabled: Boolean, musicEnabled: Boolean, volume: Float)
+    fun setScene(scene: ParlorMusicScene, pickFreshGameplayTrack: Boolean = false)
     fun onForegroundChanged(inForeground: Boolean)
     fun playSfx(sfx: ParlorSfx)
     fun release()
@@ -54,6 +175,11 @@ interface ParlorAudioEngine {
 object ParlorPcmSynthesizer {
     const val SAMPLE_RATE: Int = 22050
     private const val sampleRate: Int = SAMPLE_RATE
+
+    fun synthesizeSfxFloat(sfx: ParlorSfx): FloatArray {
+        val pcm = synthesizeSfx(sfx)
+        return FloatArray(pcm.size) { i -> pcm[i] / 32768f }
+    }
 
     fun synthesizeSfx(sfx: ParlorSfx): ShortArray = when (sfx) {
         ParlorSfx.CARD_SHUFFLE -> renderBuffer(0.54f) { buf ->
@@ -158,145 +284,7 @@ object ParlorPcmSynthesizer {
         }
     }
 
-    // --- PROCEDURAL PARLOR BACKGROUND MUSIC LOOPS (PRESERVED) ---
-
-    fun synthesizeMusicLoop(track: ParlorMusicTrack): ShortArray = when (track) {
-        ParlorMusicTrack.EVENING_WALTZ -> synthesizeEveningWaltz()
-        ParlorMusicTrack.FIRESIDE_PARLOR -> synthesizeFiresideParlor()
-    }
-
-    /**
-     * Cozy 16-bar 3/4 chamber felt-piano waltz in F major / D minor (seamless loop ~23.2s).
-     */
-    private fun synthesizeEveningWaltz(): ShortArray {
-        val beatSec = 0.485f
-        val bars = 16
-        val totalSec = bars * 3 * beatSec
-        val buf = FloatArray((totalSec * sampleRate).toInt())
-
-        val chords = listOf(
-            53 to listOf(60, 65, 69),
-            53 to listOf(60, 65, 69),
-            50 to listOf(57, 62, 65),
-            50 to listOf(57, 62, 65),
-            46 to listOf(58, 62, 65),
-            48 to listOf(60, 64, 67),
-            53 to listOf(60, 65, 69),
-            48 to listOf(60, 64, 70),
-            50 to listOf(57, 62, 65),
-            45 to listOf(57, 60, 64),
-            46 to listOf(58, 62, 65),
-            53 to listOf(60, 65, 69),
-            55 to listOf(62, 67, 70),
-            48 to listOf(60, 64, 67),
-            53 to listOf(60, 65, 69),
-            48 to listOf(60, 64, 67)
-        )
-
-        chords.forEachIndexed { barIdx, (bassMidi, triad) ->
-            val barStart = barIdx * 3 * beatSec
-            addWarmBass(buf, barStart, midiToFreq(bassMidi - 12), beatSec * 1.4f, 0.20f)
-            triad.forEach { note ->
-                addFeltNote(buf, barStart + beatSec, midiToFreq(note), beatSec * 0.85f, 0.095f)
-                addFeltNote(buf, barStart + beatSec * 2f, midiToFreq(note), beatSec * 0.80f, 0.080f)
-            }
-        }
-
-        val melody = listOf(
-            Quad(0, 0f, 72, 2f), Quad(0, 2f, 74, 1f),
-            Quad(1, 0f, 77, 2f), Quad(1, 2f, 76, 1f),
-            Quad(2, 0f, 74, 2f), Quad(2, 2f, 72, 1f),
-            Quad(3, 0f, 69, 3f),
-            Quad(4, 0f, 70, 2f), Quad(4, 2f, 74, 1f),
-            Quad(5, 0f, 72, 2f), Quad(5, 2f, 67, 1f),
-            Quad(6, 0f, 69, 3f),
-            Quad(7, 0f, 67, 2f), Quad(7, 2f, 70, 1f),
-            Quad(8, 0f, 74, 2f), Quad(8, 2f, 77, 1f),
-            Quad(9, 0f, 76, 2f), Quad(9, 2f, 72, 1f),
-            Quad(10, 0f, 74, 2f), Quad(10, 2f, 70, 1f),
-            Quad(11, 0f, 69, 2f), Quad(11, 2f, 72, 1f),
-            Quad(12, 0f, 70, 1.5f), Quad(12, 1.5f, 74, 1.5f),
-            Quad(13, 0f, 72, 2f), Quad(13, 2f, 67, 1f),
-            Quad(14, 0f, 65, 2.5f), Quad(14, 2.5f, 69, 0.5f),
-            Quad(15, 0f, 72, 2f), Quad(15, 2f, 70, 1f)
-        )
-
-        melody.forEach { (bar, beat, midi, durBeats) ->
-            val start = (bar * 3f + beat) * beatSec
-            addFeltNote(buf, start, midiToFreq(midi), durBeats * beatSec * 0.95f, 0.16f)
-        }
-
-        return normalizeAndCrossfadeLoop(buf)
-    }
-
-    /**
-     * Playful, breezy 16-bar vintage Parlour ragtime/stride groove in C major (~21s loop).
-     */
-    private fun synthesizeFiresideParlor(): ShortArray {
-        val beatSec = 0.34f
-        val bars = 16
-        val totalSec = bars * 4 * beatSec
-        val buf = FloatArray((totalSec * sampleRate).toInt())
-
-        val progression = listOf(
-            48 to listOf(60, 64, 67),
-            48 to listOf(60, 64, 67),
-            53 to listOf(60, 65, 69),
-            53 to listOf(60, 65, 69),
-            55 to listOf(59, 62, 67),
-            55 to listOf(59, 62, 65),
-            48 to listOf(60, 64, 67),
-            45 to listOf(57, 60, 64),
-            50 to listOf(57, 62, 65),
-            55 to listOf(59, 62, 67),
-            48 to listOf(60, 64, 67),
-            45 to listOf(57, 60, 64),
-            53 to listOf(60, 65, 69),
-            55 to listOf(59, 62, 67),
-            48 to listOf(60, 64, 67),
-            55 to listOf(59, 62, 67)
-        )
-
-        progression.forEachIndexed { barIdx, (bassMidi, triad) ->
-            val barStart = barIdx * 4 * beatSec
-            addWarmBass(buf, barStart, midiToFreq(bassMidi - 12), beatSec * 0.9f, 0.20f)
-            addWarmBass(buf, barStart + beatSec * 2f, midiToFreq(bassMidi - 5), beatSec * 0.9f, 0.17f)
-            triad.forEach { n ->
-                addFeltNote(buf, barStart + beatSec, midiToFreq(n), beatSec * 0.65f, 0.085f)
-                addFeltNote(buf, barStart + beatSec * 3f, midiToFreq(n), beatSec * 0.65f, 0.085f)
-            }
-        }
-
-        val melody = listOf(
-            Quad(0, 0f, 72, 1f), Quad(0, 1f, 76, 0.5f), Quad(0, 1.5f, 79, 1.5f), Quad(0, 3f, 76, 1f),
-            Quad(1, 0f, 74, 1f), Quad(1, 1f, 72, 2f), Quad(1, 3f, 67, 1f),
-            Quad(2, 0f, 69, 1f), Quad(2, 1f, 72, 0.5f), Quad(2, 1.5f, 77, 1.5f), Quad(2, 3f, 76, 1f),
-            Quad(3, 0f, 74, 1f), Quad(3, 1f, 72, 2.5f),
-            Quad(4, 0f, 71, 1f), Quad(4, 1f, 74, 0.5f), Quad(4, 1.5f, 79, 1.5f), Quad(4, 3f, 77, 1f),
-            Quad(5, 0f, 74, 1f), Quad(5, 1f, 71, 2f), Quad(5, 3f, 74, 1f),
-            Quad(6, 0f, 76, 1.5f), Quad(6, 1.5f, 72, 1.5f), Quad(6, 3f, 76, 1f),
-            Quad(7, 0f, 72, 2.5f), Quad(7, 3f, 69, 1f),
-            Quad(8, 0f, 74, 1f), Quad(8, 1f, 77, 1f), Quad(8, 2f, 76, 1f), Quad(8, 3f, 74, 1f),
-            Quad(9, 0f, 71, 1.5f), Quad(9, 1.5f, 74, 1.5f), Quad(9, 3f, 79, 1f),
-            Quad(10, 0f, 76, 1f), Quad(10, 1f, 72, 1f), Quad(10, 2f, 74, 1f), Quad(10, 3f, 76, 1f),
-            Quad(11, 0f, 72, 2f), Quad(11, 2f, 69, 2f),
-            Quad(12, 0f, 77, 1.5f), Quad(12, 1.5f, 76, 1f), Quad(12, 2.5f, 74, 1.5f),
-            Quad(13, 0f, 71, 1f), Quad(13, 1f, 74, 1f), Quad(13, 2f, 77, 1f), Quad(13, 3f, 74, 1f),
-            Quad(14, 0f, 72, 3f), Quad(14, 3f, 76, 1f),
-            Quad(15, 0f, 74, 1.5f), Quad(15, 1.5f, 71, 1.5f), Quad(15, 3f, 67, 1f)
-        )
-
-        melody.forEach { (bar, beat, midi, durBeats) ->
-            val start = (bar * 4f + beat) * beatSec
-            addFeltNote(buf, start, midiToFreq(midi), durBeats * beatSec * 0.88f, 0.15f)
-        }
-
-        return normalizeAndCrossfadeLoop(buf)
-    }
-
     // --- DSP BUILDING BLOCKS FOR CARD SHUFFLES, DEALS, SNAPS & CHIPS ---
-
-    private data class Quad(val bar: Int, val beat: Float, val midi: Int, val dur: Float)
 
     private fun renderBuffer(durationSec: Float, block: (FloatArray) -> Unit): ShortArray {
         val buf = FloatArray((durationSec * sampleRate).toInt().coerceAtLeast(1))

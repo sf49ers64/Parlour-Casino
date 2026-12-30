@@ -111,7 +111,6 @@ class ParlorUiChangesTest {
                     onToggleHaptics = {},
                     onToggleSfx = {},
                     onToggleMusic = {},
-                    onSelectMusicTrack = {},
                     onChangeMusicVolume = {},
                     onToggleFourColorDeck = {},
                     onToggleBanter = {},
